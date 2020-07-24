@@ -1,0 +1,10 @@
+[push]
+    default = current
+[color]
+    ui = true
+[core]
+    excludesfile = ~/.gitignore_global
+    hooksPath = ~/.git_hooks
+[user]
+    name = Paul Seymour
+    email = 13647089+djpinger@users.noreply.github.com
