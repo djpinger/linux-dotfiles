@@ -4,7 +4,8 @@
 #PS4='+ $(date "+%s.%N")\011 '
 #exec 3>&2 2>/tmp/bashstart.$$.log
 #set -x
-export PATH=~/.local/bin:~/bin:/usr/local/bin:/usr/local/sbin:/snap/bin:$PATH
+eval $(/home/linuxbrew/.linuxbrew/bin/brew shellenv)
+export PATH=~/.rbenv/shims:~/.local/bin:~/bin:/usr/local/bin:/usr/local/sbin:/snap/bin:$PATH
 eval `keychain --eval --agents ssh --inherit any id_rsa`
 [ -f /usr/local/etc/bash_completion ] && . /usr/local/etc/bash_completion
 [ -f ~/.fzf.bash ] && source ~/.fzf.bash
@@ -34,20 +35,15 @@ export PATH=$PATH:$GOPATH/bin
 #
 # RUBY
 #
-export PATH=~/.rbenv/bin:$PATH
-eval "$(rbenv init -)"
 #
 # NODE
 #
-export NVM_DIR="$([ -z "${XDG_CONFIG_HOME-}" ] && printf %s "${HOME}/.nvm" || printf %s "${XDG_CONFIG_HOME}/nvm")"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" # This loads nvm
+export NVM_DIR="$HOME/.nvm"
+[ -s "/home/linuxbrew/.linuxbrew/opt/nvm/nvm.sh" ] && . "/home/linuxbrew/.linuxbrew/opt/nvm/nvm.sh"  # This loads nvm
+[ -s "/home/linuxbrew/.linuxbrew/opt/nvm/etc/bash_completion.d/nvm" ] && . "/home/linuxbrew/.linuxbrew/opt/nvm/etc/bash_completion.d/nvm"  # This loads nvm bash_completion
 #
 # PYTHON
 #
-export PATH="~/.pyenv/bin:$PATH"
-eval "$(pyenv init -)"
-eval "$(pyenv virtualenv-init -)"
-
 #
 # AWS
 #
@@ -144,7 +140,13 @@ function ar ()
 {
     eval $(assume-role $1 $2)
 }
-
+## run stax from correct location
+function s() {
+  (
+    cd $(git rev-parse --show-toplevel)/ops;
+    bundle exec stax $*
+  )
+}
 # End Profiling Code Block
 #set +x
 #exec 2>&3 3>&-
