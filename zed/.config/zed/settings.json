@@ -12,7 +12,7 @@
     "default_model": {
       "provider": "openrouter",
       "model": "qwen/qwen3-coder:free"
-    },
+    }
   },
   "telemetry": {
     "metrics": false,
@@ -22,6 +22,10 @@
   "ui_font_size": 16,
   "buffer_font_size": null,
   "buffer_font_family": "MesloLGM Nerd Font Mono",
+  "terminal": {
+    "font_family": "MesloLGM Nerd Font Mono",
+    "font_size": 16
+  },
   "soft_wrap": "editor_width",
   "tab_size": 2,
   "tab_width": 2,
@@ -29,5 +33,15 @@
     "mode": "system",
     "light": "One Light",
     "dark": "Catppuccin Mocha"
+  },
+  "file_types": {
+    "Helm": [
+      "**/templates/**/*.tpl",
+      "**/templates/**/*.yaml",
+      "**/templates/**/*.yml",
+      "**/helmfile.d/**/*.yaml",
+      "**/helmfile.d/**/*.yml",
+      "**/values*.yaml"
+    ]
   }
 }
