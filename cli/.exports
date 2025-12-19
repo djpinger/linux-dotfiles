@@ -90,3 +90,7 @@ WORK_WORKSPACE=/Users/paul/g/work
 [ -s "/Users/paul/.bun/_bun" ] && source "/Users/paul/.bun/_bun"
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
+#
+# ZOXIDE STUFF
+#
+eval "$(zoxide init zsh)"
