@@ -16,6 +16,13 @@ delivery = "system"
 show_agent_labels_on_pane_borders = true
 status_indicators = "symbols"
 
+# Second line: the agent's session title (like the desktop app) instead of the program name.
+[ui.sidebar.agents]
+rows = [
+  ["state_icon", "machine", "workspace", "tab"],
+  ["terminal_title_stripped"],
+]
+
 [theme]
 name = "catppuccin"
 auto_switch = false
