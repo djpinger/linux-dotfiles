@@ -1370,7 +1370,7 @@ The script should do this: \(ai.prompt)</string>
 			<key>Text</key>
 			<string></string>
 		</dict>
-		<key>0x68-0x80000-0x4</key>
+		<key>0x68-0x80000-0x4-0x1</key>
 		<dict>
 			<key>Action</key>
 			<integer>28</integer>
@@ -1381,7 +1381,7 @@ The script should do this: \(ai.prompt)</string>
 			<key>Version</key>
 			<integer>1</integer>
 		</dict>
-		<key>0x76-0x80000-0x9</key>
+		<key>0x76-0x80000-0x9-0x1</key>
 		<dict>
 			<key>Action</key>
 			<integer>29</integer>
@@ -1406,7 +1406,7 @@ The script should do this: \(ai.prompt)</string>
 			<key>Text</key>
 			<string></string>
 		</dict>
-		<key>0xf700-0x380000-0x7e</key>
+		<key>0xf700-0x380000-0x7e-0x1</key>
 		<dict>
 			<key>Action</key>
 			<integer>20</integer>
@@ -1424,7 +1424,7 @@ The script should do this: \(ai.prompt)</string>
 			<key>Text</key>
 			<string></string>
 		</dict>
-		<key>0xf701-0x380000-0x7d</key>
+		<key>0xf701-0x380000-0x7d-0x1</key>
 		<dict>
 			<key>Action</key>
 			<integer>21</integer>
@@ -1449,7 +1449,7 @@ The script should do this: \(ai.prompt)</string>
 			<key>Text</key>
 			<string></string>
 		</dict>
-		<key>0xf702-0x380000-0x7b</key>
+		<key>0xf702-0x380000-0x7b-0x1</key>
 		<dict>
 			<key>Action</key>
 			<integer>18</integer>
@@ -1474,7 +1474,7 @@ The script should do this: \(ai.prompt)</string>
 			<key>Text</key>
 			<string></string>
 		</dict>
-		<key>0xf703-0x380000-0x7c</key>
+		<key>0xf703-0x380000-0x7c-0x1</key>
 		<dict>
 			<key>Action</key>
 			<integer>19</integer>

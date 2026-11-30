@@ -97,6 +97,7 @@ alias zk9s='zellij -s k9s --layout $HOME/.config/zellij/k9s.kdl'
 
 alias pythond='docker run -it --name python -v .:/usr/src/app -w /usr/src/app python:3 /bin/bash'
 
+alias dir='yazi'
 #
 # PODMAN - Use docker commands with podman (only if podman is installed)
 #
