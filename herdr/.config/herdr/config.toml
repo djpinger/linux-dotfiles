@@ -19,3 +19,16 @@ status_indicators = "symbols"
 [theme]
 name = "catppuccin"
 auto_switch = false
+
+# Side panels: split the focused pane, 35% on the right; the pane closes when the program quits.
+[[keys.command]]
+key = "prefix+shift+g"
+type = "shell"
+description = "lazygit side panel"
+command = '''p=$("$HERDR_BIN_PATH" pane split "$HERDR_ACTIVE_PANE_ID" --direction right --ratio 0.65 --cwd "${HERDR_ACTIVE_PANE_CWD:-$HOME}" --focus | sed -n 's/.*"pane_id":"\([^"]*\)".*/\1/p') && "$HERDR_BIN_PATH" pane run "$p" 'exec lazygit' '''
+
+[[keys.command]]
+key = "prefix+y"
+type = "shell"
+description = "yazi side panel"
+command = '''p=$("$HERDR_BIN_PATH" pane split "$HERDR_ACTIVE_PANE_ID" --direction right --ratio 0.65 --cwd "${HERDR_ACTIVE_PANE_CWD:-$HOME}" --focus | sed -n 's/.*"pane_id":"\([^"]*\)".*/\1/p') && "$HERDR_BIN_PATH" pane run "$p" 'YAZI_CONFIG_HOME=$HOME/.config/herdr/yazi exec yazi' '''

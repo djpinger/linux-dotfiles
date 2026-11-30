@@ -1,0 +1,3 @@
+# Used only by the herdr TUI's yazi side panel (YAZI_CONFIG_HOME in config.toml).
+[mgr]
+ratio = [0, 1, 1]
