@@ -108,8 +108,10 @@ cd ~/linux-dotfiles
 Run the setup script for your operating system:
 
 ```bash
-./setup.sh [mac|ubuntu|ubuntu-server|arch|fedora]
+./setup.sh [mac|ubuntu|ubuntu-server|arch|fedora|ryoku]
 ```
+
+On Ryoku, `arch` switches to `ryoku` automatically. It installs the Arch packages but keeps Ryoku's own fish, Hyprland, Kitty, Neovim, Starship, Ghostty and Noctalia configs.
 
 Use `ubuntu-server` for headless machines — it skips all GUI apps (Ghostty, Sublime Text, Nerd Fonts, GTK config, WezTerm).
 

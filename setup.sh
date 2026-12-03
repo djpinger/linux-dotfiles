@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: ./setup.sh [mac|ubuntu|arch|fedora]
+# Usage: ./setup.sh [mac|ubuntu|ubuntu-server|arch|fedora|ryoku]
 
 set -e
 
@@ -10,8 +10,8 @@ RED='\033[0;31m'
 GREEN='\033[0;32m'
 RESET='\033[0m'
 
-if [ -z "$1" ] || [[ ! "$1" =~ ^(mac|ubuntu|ubuntu-server|arch|fedora)$ ]]; then
-  echo -e "${RED}Usage: ./setup.sh [mac|ubuntu|ubuntu-server|arch|fedora]${RESET}"
+if [ -z "$1" ] || [[ ! "$1" =~ ^(mac|ubuntu|ubuntu-server|arch|fedora|ryoku)$ ]]; then
+  echo -e "${RED}Usage: ./setup.sh [mac|ubuntu|ubuntu-server|arch|fedora|ryoku]${RESET}"
   exit 1
 fi
 
@@ -19,12 +19,18 @@ TARGET="$1"
 
 source "$DOTFILES_DIR/scripts/lib.sh"
 
+# Ryoku is detected as its own target, since it ships its own desktop configs
+if [[ "$TARGET" == "arch" ]] && cmd_exists ryoku-base-os; then
+  print_warn "Ryoku detected, using the ryoku target"
+  TARGET="ryoku"
+fi
+
 # Collect all interactive inputs upfront
 echo -e "${GREEN}linux-dotfiles setup — $TARGET${RESET}"
 echo
 
-# Ghostty: only prompt if the machine-specific config doesn't exist yet (not needed on servers)
-if [[ "$TARGET" != "ubuntu-server" ]] && [ ! -f "$HOME/.config/ghostty/local.config" ]; then
+# Ghostty: only prompt if the machine-specific config doesn't exist yet (not needed on servers or Ryoku)
+if [[ ! "$TARGET" =~ ^(ubuntu-server|ryoku)$ ]] && [ ! -f "$HOME/.config/ghostty/local.config" ]; then
   read -rp "Ghostty font size [15]: " _input
   export GHOSTTY_FONT_SIZE="${_input:-15}"
 fi

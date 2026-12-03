@@ -3,6 +3,16 @@
 
 STOW_PACKAGES=(asdf zsh git ssh tmux vim nvim starship cli ghostty zellij claude hypr noctalia herdr fish kitty)
 
+# Ryoku ships and updates its own configs for these, so leave them alone there
+if [[ "$TARGET" == "ryoku" ]]; then
+  RYOKU_SKIP=" fish hypr kitty nvim starship ghostty noctalia "
+  _keep=()
+  for pkg in "${STOW_PACKAGES[@]}"; do
+    [[ "$RYOKU_SKIP" == *" $pkg "* ]] || _keep+=("$pkg")
+  done
+  STOW_PACKAGES=("${_keep[@]}")
+fi
+
 ZELLIJ_PLUGIN_NAMES=(zellij-newtab-plus zj-status-bar room monocle)
 ZELLIJ_PLUGIN_URLS=(
   "https://github.com/AlexZasorin/zellij-newtab-plus/releases/download/v0.3.0/zellij-newtab-plus.wasm"
@@ -87,19 +97,21 @@ else
   print_warn "tmux-assistant-resurrect not found; open tmux to install Claude hooks"
 fi
 
-print_step "Configuring Ghostty"
-mkdir -p "$HOME/.config/ghostty"
-GHOSTTY_LOCAL="$HOME/.config/ghostty/local.config"
-if [ -f "$GHOSTTY_LOCAL" ]; then
-  print_ok "Ghostty local config already exists"
-else
-  cat > "$GHOSTTY_LOCAL" << EOF
+if [[ "$TARGET" != "ryoku" ]]; then
+  print_step "Configuring Ghostty"
+  mkdir -p "$HOME/.config/ghostty"
+  GHOSTTY_LOCAL="$HOME/.config/ghostty/local.config"
+  if [ -f "$GHOSTTY_LOCAL" ]; then
+    print_ok "Ghostty local config already exists"
+  else
+    cat > "$GHOSTTY_LOCAL" << EOF
 # Machine-specific ghostty configuration
 # This file is not tracked in git
 
 font-size = ${GHOSTTY_FONT_SIZE:-15}
 EOF
-  print_ok "Created Ghostty local config (font-size=${GHOSTTY_FONT_SIZE:-15})"
+    print_ok "Created Ghostty local config (font-size=${GHOSTTY_FONT_SIZE:-15})"
+  fi
 fi
 
 print_step "Configuring Claude Code status line"

@@ -10,7 +10,7 @@ A cross-platform dotfiles and machine setup system for macOS, Ubuntu, Ubuntu Ser
 
 ```bash
 # Full machine setup (prompts for font size, then runs unattended)
-./setup.sh [mac|ubuntu|ubuntu-server|arch|fedora]
+./setup.sh [mac|ubuntu|ubuntu-server|arch|fedora|ryoku]
 
 # Stow a single dotfile package from the repo root
 stow <package>          # e.g. stow zsh
@@ -37,6 +37,8 @@ Every top-level directory (except `scripts/`, `ansible/`) is a stow package. Fil
 5. Sources `scripts/common.sh` — runs stow, installs TPM + tmux plugins (headless) and the Claude Code session hooks, creates Ghostty local config, downloads Zellij plugins
 
 Because scripts are sourced (not executed as subprocesses), `PATH` and exported variables set in the OS script are available in `common.sh`.
+
+On Ryoku, `setup.sh` turns the `arch` target into `ryoku` (`scripts/ryoku.sh` reuses the Arch packages). `common.sh` then skips the packages in `RYOKU_SKIP` and the Ghostty local config.
 
 ### Adding/Changing Packages
 
