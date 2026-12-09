@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Common setup: stow dotfiles, tmux/TPM, ghostty local.config, zellij plugins, npm
 
-STOW_PACKAGES=(asdf zsh git ssh tmux vim nvim starship cli ghostty zellij claude hypr noctalia herdr herdr-app fish kitty)
+STOW_PACKAGES=(asdf zsh git ssh tmux vim nvim starship cli ghostty zellij claude hypr noctalia herdr fish kitty)
 
 # Ryoku ships and updates its own configs for these, so leave them alone there
 if [[ "$TARGET" == "ryoku" ]]; then
@@ -35,9 +35,6 @@ mkdir -p "$HOME/.config"
 chmod 755 "$HOME/.config"
 mkdir -p "$HOME/.ssh"
 chmod 700 "$HOME/.ssh"
-# herdr-app writes sockets and state next to its config; a real dir makes stow link
-# only the tracked files instead of folding the whole dir into the repo
-mkdir -p "$HOME/.config/herdr-app"
 
 print_step "Stowing dotfiles"
 cd "$DOTFILES_DIR"
