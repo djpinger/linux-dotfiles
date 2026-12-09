@@ -21,6 +21,9 @@ ZELLIJ_PLUGIN_URLS=(
   "https://github.com/imsnif/monocle/releases/latest/download/monocle.wasm"
 )
 
+# herdr TUI plugins, as OWNER/REPO[/SUBDIR] for `herdr plugin install`
+HERDR_PLUGINS=(furkankly/zoetrope/herdr-plugin)
+
 if [[ "$(uname)" == "Darwin" ]]; then
   ZELLIJ_PLUGIN_DIR="$HOME/Library/Application Support/org.Zellij-Contributors.Zellij/plugins"
 else
@@ -145,3 +148,19 @@ for i in "${!ZELLIJ_PLUGIN_NAMES[@]}"; do
     print_ok "Downloaded $name"
   fi
 done
+
+print_step "Installing herdr plugins"
+if cmd_exists herdr; then
+  installed_plugins=$(herdr plugin list 2>/dev/null)
+  for plugin in "${HERDR_PLUGINS[@]}"; do
+    if [[ "$installed_plugins" == *"[github:$plugin@"* ]]; then
+      print_ok "$plugin already installed"
+    elif herdr plugin install -y "$plugin" >/dev/null 2>&1; then
+      print_ok "Installed $plugin"
+    else
+      print_warn "herdr plugin install failed for $plugin"
+    fi
+  done
+else
+  print_warn "herdr not found; skipping herdr plugins"
+fi

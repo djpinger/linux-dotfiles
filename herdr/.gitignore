@@ -1,2 +1,4 @@
 .config/herdr/herdr.sock.agent
 .config/herdr/session-snapshots/
+.config/herdr/plugins/
+.config/herdr/plugins.json
