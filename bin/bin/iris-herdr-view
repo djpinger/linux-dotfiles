@@ -1,0 +1,190 @@
+#!/usr/bin/python3
+"""One iris ticket's live view, reported to herdr as an agent named "iris".
+
+Run by iris-herdr.sh in a tab per ticket. Written in Python rather than bash because
+herdr drops a reported agent when the pane's foreground process is a shell.
+
+Usage: iris-herdr-view TICKET
+"""
+from __future__ import annotations
+
+import atexit
+import json
+import os
+import select
+import shutil
+import signal
+import subprocess
+import sys
+import termios
+import time
+import tty
+from typing import Any, Optional
+
+IRISCTL = os.environ.get("IRISCTL", "")
+HERDR = os.environ.get("HERDR_BIN_PATH", "herdr")
+PANE = os.environ.get("HERDR_PANE_ID", "")
+SOURCE = "iris-herdr"
+REFRESH_S = 10
+WORKING = {"running", "review", "merging", "queued"}
+NEEDS_YOU = {"failed", "blocked", "parked"}
+
+
+def run(*args: str) -> str:
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def herdr(*args: str) -> None:
+    """Fire and forget: a slow herdr must never stall the view."""
+    if not PANE:
+        return
+    # Microseconds: strictly increasing across every report kind from this source.
+    seq = str(time.time_ns() // 1000)
+    try:
+        subprocess.Popen([HERDR, *args[:2], PANE, *args[2:], "--source", SOURCE, "--agent", "iris", "--seq", seq],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
+def ticket_status(ticket: str) -> Optional[dict[str, Any]]:
+    try:
+        agents = json.loads(run(IRISCTL, "status", "--json", "--done-since", "7d") or "[]")
+    except json.JSONDecodeError:
+        return None
+    return next((a for a in agents if a.get("ticket") == ticket), None)
+
+
+def herdr_state(a: dict[str, Any]) -> tuple[str, str]:
+    """iris status -> herdr state. A parked question is the one that needs you."""
+    question = (a.get("thread") or {}).get("open_question")
+    if question:
+        return "blocked", " ".join(str(question.get("headline") or "question for you").split())[:200]
+    if a.get("status") in NEEDS_YOU:
+        return "blocked", str(((a.get("thread") or {}).get("latest") or {}).get("headline") or a["status"])
+    if a.get("status") in WORKING:
+        return "working", str(a.get("now") or "")
+    return "idle", str(a.get("status") or "")
+
+
+def prs(a: dict[str, Any]) -> list[dict[str, Any]]:
+    return a.get("prs") or []
+
+
+def report(a: Optional[dict[str, Any]], ticket: str) -> None:
+    if a is None:
+        herdr("pane", "report-agent", "--state", "unknown", "--message", f"iris doesn't list {ticket}")
+        return
+    state, message = herdr_state(a)
+    args = ["pane", "report-agent", "--state", state]
+    if message:
+        args += ["--message", message]
+    herdr(*args)
+    tokens = {
+        "ticket": ticket,
+        "status": str(a.get("status") or ""),
+        "doing": str(a.get("now") or ""),
+        "pr": ", ".join(f"#{p['url'].rsplit('/', 1)[-1]} {p.get('state', '')}" for p in prs(a)),
+        "cost": f"${round(float(a.get('cost_usd') or 0), 2)}",
+    }
+    meta = ["pane", "report-metadata", "--title", f"{ticket} {a.get('title', '')}"[:80]]
+    for name, value in tokens.items():
+        meta += ["--token", f"{name}={value}"] if value else ["--clear-token", name]
+    herdr(*meta)
+
+
+def render(a: Optional[dict[str, Any]], ticket: str) -> None:
+    cols, rows = shutil.get_terminal_size((100, 30))
+    out = ["\033[H\033[2J"]
+    if a is None:
+        out.append(f"{ticket}: not in irisctl status (server down, or finished over a week ago)\n")
+    else:
+        activity = a.get("activity") or {}
+        progress = f" ({activity['done']}/{activity['total']} done)" if activity.get("total") else ""
+        pr_text = "  ".join(f"{p['url']} [{p.get('state', '')}]" for p in prs(a)) or "none yet"
+        out += [
+            f"\033[1m{ticket}  {a.get('title', '')}\033[0m\n",
+            f"status: {a.get('status')} · {a.get('phase')}: {a.get('now')}{progress}\n",
+            f"PRs:    {pr_text}\n",
+            f"cost:   ${round(float(a.get('cost_usd') or 0), 2)}\n",
+        ]
+        question = (a.get("thread") or {}).get("open_question")
+        if question:
+            out.append(f"\n\033[1;33mQUESTION ({question.get('qid')}): {question.get('headline')}\033[0m\n  press [r] to answer it\n")
+        out.append("\n")
+        used = sum(s.count("\n") for s in out) + 2
+        thread = run(IRISCTL, "thread", ticket, "--limit", "40").splitlines()
+        out += [line[:cols] + "\n" for line in thread[-max(rows - used, 5):]]
+    out.append(f"\n[a] attach to its session  [t] full thread  [r] answer / instruct  [q] quit   (refreshes every {REFRESH_S}s)")
+    sys.stdout.write("".join(out))
+    sys.stdout.flush()
+
+
+def read_key(timeout: float) -> str:
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd)
+        ready, _, _ = select.select([sys.stdin], [], [], timeout)
+        return sys.stdin.read(1) if ready else ""
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+
+
+def prompt(text: str) -> str:
+    try:
+        return input(text).strip()
+    except EOFError:
+        return ""
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print(__doc__.strip().splitlines()[-1], file=sys.stderr)
+        return 2
+    ticket = sys.argv[1]
+    if not IRISCTL or not os.access(IRISCTL, os.X_OK):
+        print(f"irisctl not found at {IRISCTL} (set IRISCTL)", file=sys.stderr)
+        return 1
+    # Claim the pane before the first (slow) irisctl call, so the sync never sees it
+    # untagged and types a second launch command into this view.
+    herdr("pane", "report-agent", "--state", "working", "--message", "loading")
+    atexit.register(lambda: herdr("pane", "release-agent"))
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    signal.signal(signal.SIGHUP, lambda *_: sys.exit(0))
+    while True:
+        a = ticket_status(ticket)
+        report(a, ticket)
+        render(a, ticket)
+        key = read_key(REFRESH_S)
+        if key == "q":
+            return 0
+        if key == "a":
+            print("\033[H\033[2J", end="", flush=True)
+            subprocess.run([IRISCTL, "attach", ticket])
+            prompt("attach ended; enter to return ")
+        elif key == "t":
+            full = run(IRISCTL, "thread", ticket, "--full", "--limit", "200")
+            subprocess.run(["less", "-R"], input=full, text=True)
+        elif key == "r":
+            question = ((a or {}).get("thread") or {}).get("open_question")
+            print()
+            if question:
+                reply = prompt(f"answer {question.get('qid')}: ")
+                if reply:
+                    subprocess.run([IRISCTL, "answer", str(question.get("qid")), reply])
+            else:
+                reply = prompt(f"no open question; send {ticket} an instruction instead (empty cancels): ")
+                if reply:
+                    subprocess.run([IRISCTL, "send", ticket, reply])
+            prompt("enter to return ")
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(0)
