@@ -1,11 +1,20 @@
 // Workspace spaces adapted from Herdr's shipped spaces mod. Worktrees sit under their checkout,
-// grouped by machine when more than one is known. After a space's name, the repo
-// its first terminal is in now, only where unusual: branch, ahead/behind. Agent state lives in the agents list, not here. Click to
+// grouped by machine when more than one is known. Each row is just the space's name, with a
+// marker on the right for its most urgent agent (needs you, done, working). Click to
 // switch, right-click for its menu, drag to reorder.
 
 import { div, svg } from "gpui-kit";
+import { mark } from "./agents.js";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
+import { agents, spaces, machines, panes, run, openOverlay, exec, hc, shared, setShared, watchFolder, window, checking, layoutOptions } from "herdr";
+
+// The most urgent agent state in a space, for a marker on its row (idle shows none).
+const spaceRank = { blocked: 3, done: 2, working: 1 };
+function spaceStatus(id) {
+  let top = null;
+  for (const a of agents()) if (a.space === id && (spaceRank[a.status] ?? 0) > (spaceRank[top] ?? 0)) top = a.status;
+  return top;
+}
 
 // Where a space is now: its first terminal's live folder, else where it was made.
 // `ps`: panes(), read once by the caller (each read copies every pane).
@@ -531,7 +540,7 @@ export class SpaceList {
       .relative()
       .id(`space-${w.id}`)
       .px(8)
-      .h((tree ? 28 : 30) + (g ? 16 : 0))
+      .h(tree ? 28 : 30)
       .flex_none()
       .justify_center()
       .rounded(7)
@@ -577,22 +586,9 @@ export class SpaceList {
           .when(!tree && !letters, el => el.child(h_flex().w(15).flex_none().items_center().justify_center()
             .child(emoji ? div().text_size(13).child(emoji) : div().size(9).rounded(3).bg(fill))))
           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(on ? t.foreground : t.muted).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() : w.name))
-          .child(div().flex_1()),
-      )
-      .when(Boolean(g), (el) => el.child(this.gitLine(g, tree ? 44 : letters ? 27 : 24, t)));
-  }
-
-  // The TUI's second line: branch, then ahead/behind, under the name.
-  gitLine(g, indent, t) {
-    return h_flex()
-      .pl(indent)
-      .gap(5)
-      .items_center()
-      .text_size(11.5)
-      .text_color(t.dim)
-      .child(div().min_w(0).truncate().child(g.branch ?? "detached"))
-      .when(g.ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${g.ahead}`)))
-      .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${g.behind}`)));
+          .child(div().flex_1())
+          .when(Boolean(spaceStatus(w.id)), el => el.child(mark(t, spaceStatus(w.id), true))),
+      );
   }
 
   compact({ w }, t, fill) {

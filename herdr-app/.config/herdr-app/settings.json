@@ -1,10 +1,10 @@
 {
-  "zoom": 1.2000000476837158,
+  "zoom": 1.100000023841858,
   "sounds": {
     "enabled": true
   },
   "font": "MesloLGM Nerd Font Mono",
-  "font_size": 13,
+  "font_size": 14,
   "font_ligatures": false,
   "terminal_rtl": false,
   "terminal_line_height": 1,
