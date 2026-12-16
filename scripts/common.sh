@@ -37,7 +37,7 @@ mkdir -p "$HOME/.ssh"
 chmod 700 "$HOME/.ssh"
 # herdr-app writes sockets and state next to its config; real dirs make stow link
 # only the tracked files instead of folding the whole dir into the repo
-mkdir -p "$HOME/.config/herdr-app/themes"
+mkdir -p "$HOME/.config/herdr-app/"{themes,layouts,mods/my-spaces,mods/my-agents}
 
 print_step "Stowing dotfiles"
 cd "$DOTFILES_DIR"
