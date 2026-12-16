@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Common setup: stow dotfiles, tmux/TPM, ghostty local.config, zellij plugins, npm
+# Common setup: stow dotfiles, tmux/TPM, Claude hooks, ghostty local.config, zellij + herdr plugins, herdr-world service, npm
 
-STOW_PACKAGES=(asdf zsh git ssh tmux vim nvim starship cli ghostty zellij claude hypr noctalia herdr fish kitty)
+STOW_PACKAGES=(asdf zsh git ssh tmux vim nvim starship cli ghostty zellij claude hypr noctalia herdr herdr-app fish kitty)
 
 # Ryoku ships and updates its own configs for these, so leave them alone there
 if [[ "$TARGET" == "ryoku" ]]; then
@@ -35,6 +35,9 @@ mkdir -p "$HOME/.config"
 chmod 755 "$HOME/.config"
 mkdir -p "$HOME/.ssh"
 chmod 700 "$HOME/.ssh"
+# herdr-app writes sockets and state next to its config; real dirs make stow link
+# only the tracked files instead of folding the whole dir into the repo
+mkdir -p "$HOME/.config/herdr-app/themes"
 
 print_step "Stowing dotfiles"
 cd "$DOTFILES_DIR"
@@ -132,6 +135,20 @@ else
   print_ok "Created $CLAUDE_SETTINGS with statusLine"
 fi
 
+print_step "Registering Claude session-name hook for herdr"
+# Copies a session's /rename name to its herdr agent name (shown in herdr-world)
+NAME_HOOK="$HOME/bin/claude-herdr-name.sh"
+if cmd_exists jq; then
+  jq --arg cmd "$NAME_HOOK" '
+    reduce ("SessionStart", "Stop") as $ev (.;
+      if any(.hooks[$ev][]?.hooks[]?; .command == $cmd) then .
+      else .hooks[$ev] += [{"hooks": [{"type": "command", "command": $cmd, "timeout": 10}]}]
+      end)' "$CLAUDE_SETTINGS" > "${CLAUDE_SETTINGS}.tmp" && mv "${CLAUDE_SETTINGS}.tmp" "$CLAUDE_SETTINGS"
+  print_ok "claude-herdr-name.sh registered for SessionStart and Stop"
+else
+  print_warn "jq not found; skipping claude-herdr-name.sh hook"
+fi
+
 print_step "Downloading Zellij plugins"
 mkdir -p "$ZELLIJ_PLUGIN_DIR"
 for i in "${!ZELLIJ_PLUGIN_NAMES[@]}"; do
@@ -160,4 +177,63 @@ if cmd_exists herdr; then
   done
 else
   print_warn "herdr not found; skipping herdr plugins"
+fi
+
+print_step "Configuring herdr-world"
+if cmd_exists herdr-world; then
+  # Service managers start World with a bare PATH, so it can't find gh without this
+  WORLD_PATH="${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/bin:}$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  world_changed=false
+  if [[ "$(uname)" == "Darwin" ]]; then
+    WORLD_UNIT="$HOME/Library/LaunchAgents/dev.herdr-world.plist"
+    WORLD_HERDR_UNIT="$HOME/Library/LaunchAgents/dev.herdr-world.herdr.plist"
+  else
+    WORLD_UNIT="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/herdr-world.service"
+    WORLD_HERDR_UNIT="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/herdr-world-herdr.service"
+  fi
+  if [ ! -f "$WORLD_UNIT" ]; then
+    herdr-world service install && print_ok "herdr-world service installed"
+  fi
+  if [ "$(herdr-world config get HOST 2>/dev/null)" != "127.0.0.1" ]; then
+    herdr-world config set HOST=127.0.0.1 >/dev/null && world_changed=true
+    print_ok "herdr-world limited to localhost"
+  fi
+  if [[ "$(uname)" == "Darwin" ]]; then
+    if ! /usr/libexec/PlistBuddy -c "Print :EnvironmentVariables:PATH" "$WORLD_UNIT" >/dev/null 2>&1; then
+      /usr/libexec/PlistBuddy -c "Add :EnvironmentVariables dict" "$WORLD_UNIT" 2>/dev/null
+      /usr/libexec/PlistBuddy -c "Add :EnvironmentVariables:PATH string $WORLD_PATH" "$WORLD_UNIT"
+      world_changed=true
+      print_ok "Added PATH to $WORLD_UNIT"
+    fi
+  else
+    WORLD_DROPIN="${WORLD_UNIT}.d/path.conf"
+    if [ ! -f "$WORLD_DROPIN" ]; then
+      mkdir -p "$(dirname "$WORLD_DROPIN")"
+      printf '[Service]\nEnvironment=PATH=%s\n' "$WORLD_PATH" > "$WORLD_DROPIN"
+      systemctl --user daemon-reload
+      world_changed=true
+      print_ok "Added PATH drop-in $WORLD_DROPIN"
+    fi
+  fi
+  # World's own herdr server would compete with the one the herdr TUI starts
+  if [ -f "$WORLD_HERDR_UNIT" ]; then
+    if [[ "$(uname)" == "Darwin" ]]; then
+      launchctl bootout "gui/$(id -u)" "$WORLD_HERDR_UNIT" 2>/dev/null
+      mkdir -p "$HOME/.config/herdr-world/disabled-launchagents"
+      mv "$WORLD_HERDR_UNIT" "$HOME/.config/herdr-world/disabled-launchagents/"
+    else
+      systemctl --user disable --now herdr-world-herdr.service 2>/dev/null
+      mkdir -p "$HOME/.config/herdr-world/disabled-units"
+      mv "$WORLD_HERDR_UNIT" "$HOME/.config/herdr-world/disabled-units/"
+      systemctl --user daemon-reload
+    fi
+    print_ok "Disabled herdr-world's separate herdr server"
+  fi
+  if [ "$world_changed" = true ]; then
+    herdr-world service reload >/dev/null && print_ok "herdr-world service reloaded"
+  else
+    print_ok "herdr-world already configured"
+  fi
+else
+  print_warn "herdr-world not found; skipping herdr-world setup"
 fi
