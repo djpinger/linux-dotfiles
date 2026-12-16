@@ -4,6 +4,7 @@ import { agents, checking, keys, layout, openOverlay, props, run, spaces, theme,
 import { AgentList, groupedBySpace } from "./agents.js";
 import { SidebarMenu, formatShortcut, icon } from "./menus.js";
 import { SpaceList } from "./spaces.js";
+import { FeedList } from "./feed.js";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, sidebarMode, rememberWidth, toggleSidebar } from "./sidebar.js";
 
 export default class SheetSide extends View {
@@ -16,7 +17,8 @@ export default class SheetSide extends View {
       this.spaces = new SpaceList(cx, persist);
       this.scroll = ScrollHandle.new();
     } else if (this.part === "agents") {
-      this.agents = new AgentList(cx, persist);
+      this.agents = new AgentList(cx, persist);    } else if (this.part === "feed") {
+      this.feed = new FeedList(cx, persist);
     }
   }
 
@@ -146,6 +148,21 @@ export default class SheetSide extends View {
           .on_click(toggleSidebar).child("»"))));
   }
 
+  feedTitle(t) {
+    const count = this.feed.items().length;
+    const needs = this.feed.needs();
+    return h_flex().gap(6).items_center().child(this.feed.title())
+      .when(count > 0, el => el.child(div().text_color(t.dim).opacity(0.8).child(String(count))))
+      .when(needs > 0, el => el.child(div().text_color(t.blocked).child(`${needs} ${needs === 1 ? "needs" : "need"} you`)));
+  }
+
+  feedList(t, narrow) {
+    return v_flex().size_full().min_h(0).text_size(13)
+      .when(!narrow, el => el.child(this.heading(t, this.feedTitle(t)).mx(8).mt(6)))
+      .child(v_flex().id("sheet-feed").flex_1().min_h(0).px(narrow ? 0 : 8)
+        .overflow_y_scrollbar().mode("hover").children(this.feed.rows(t, narrow)));
+  }
+
   render() {
     const t = theme();
     if (this.menu) return this.menu.render(t);
@@ -158,6 +175,7 @@ export default class SheetSide extends View {
       case "top": return this.top(t, narrow, window()?.platform === "macos", width);
       case "foot": return this.footer(t, narrow);
       case "agents": return this.agents ? this.agentList(t, narrow) : div().size_full();
+      case "feed": return this.feed ? this.feedList(t, narrow) : div().size_full();
       default: return this.spaces ? this.spaceList(t, narrow, window()?.platform === "macos", width) : div().size_full();
     }
   }

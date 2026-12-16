@@ -68,6 +68,7 @@ On Ryoku, `setup.sh` turns the `arch` target into `ryoku` (`scripts/ryoku.sh` re
 | `~/.config/ghostty/local.config` | Font size per machine; created by `common.sh` on first run |
 | `~/.work` | Work-specific env vars, paths, credentials; sourced by `.zshrc` if present |
 | `~/.config/wezterm/local.lua` | WezTerm font size on WSL/Windows; created by `ubuntu.sh` on first run |
+| `~/.config/herdr-app/sidebar-feed` | Optional executable feeding the herdr-app sidebar's third section (see `AGENTS.local.md`); without it the section hides |
 
 ### Neovim
 
