@@ -27,6 +27,8 @@ bash -n setup.sh scripts/*.sh
 
 Every top-level directory (except `scripts/`, `ansible/`) is a stow package. Files inside mirror the `$HOME` structure — `stow zsh` symlinks `zsh/.zshrc` → `~/.zshrc`, `stow starship` symlinks `starship/.config/starship.toml` → `~/.config/starship.toml`, etc.
 
+`herdr-app` is stowed into `~/.config/herdr-app`, where the app also writes its own files. `common.sh` pre-creates `themes/`, `layouts/` and `mods/` there so stow links individual files, not whole folders. The exception is a mod folder (`mods/my-sheet-side`), which must be linked whole, because herdr-app refuses a mod's imported modules when they are per-file symlinks. Notes on the herdr-app customizations are in `herdr-app/.config/herdr-app/AGENTS.local.md`.
+
 ### Setup Script Flow
 
 `setup.sh` is the single entry point:
